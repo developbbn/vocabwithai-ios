@@ -64,8 +64,12 @@ final class AuthManager: ObservableObject {
 
         await MainActor.run {
 
+            clearAllUserSessions()
+
             self.currentUser = result.user
             self.isLoggedIn = true
+
+            startAllUserListeners()
 
         }
     }
