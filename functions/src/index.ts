@@ -18,10 +18,18 @@ import {getFirestore} from "firebase-admin/firestore";
 initializeApp();
 const db = getFirestore();
 
+// 유료 등급 키(결제 연결된 프로젝트) / 무료 등급 키(결제 미연결 프로젝트)
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+const GEMINI_API_KEY_FREE = defineSecret("GEMINI_API_KEY_FREE");
 
-const PRIMARY_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODEL = "gemini-2.0-flash";
+// 유료 키로 호출할 계정. 여기 없는 계정은 전부 무료 키를 쓴다.
+const PAID_EMAILS = ["test00@gmail.com"];
+
+// 유료 키(기존 프로젝트)와 무료 키(새 프로젝트)는 쓸 수 있는 모델이 다르다.
+// gemini-2.5-flash는 새 프로젝트에서 404, gemini-2.0-flash는 종료됨.
+const PAID_MODEL = "gemini-2.5-flash";
+const FREE_MODEL = "gemini-3.5-flash";
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 // 계정별 일일 AI 호출 한도 & 면제 계정(내 계정 / 데모 계정)
 const DAILY_LIMIT = 30;
@@ -40,7 +48,7 @@ interface UsageInfo {
 
 export const generateWordContent = onCall(
   {
-    secrets: [GEMINI_API_KEY],
+    secrets: [GEMINI_API_KEY, GEMINI_API_KEY_FREE],
     region: "asia-northeast3",
     timeoutSeconds: 60,
     memory: "256MiB",
@@ -65,8 +73,9 @@ export const generateWordContent = onCall(
     const prompt = template.replace(/\{word\}/g, word);
 
     try {
-      const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
-      const text = await generateWithFallback(genAI, prompt);
+      const {apiKey, model} = pickGemini(request.auth.token.email);
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const text = await generateWithFallback(genAI, prompt, model);
 
       console.log(`✅ generateWordContent 성공: ${word} (uid: ${request.auth.uid})`);
       return {text, usage};
@@ -84,7 +93,7 @@ export const generateWordContent = onCall(
 
 export const generateDailyPhrase = onCall(
   {
-    secrets: [GEMINI_API_KEY],
+    secrets: [GEMINI_API_KEY, GEMINI_API_KEY_FREE],
     region: "asia-northeast3",
     timeoutSeconds: 60,
     memory: "256MiB",
@@ -104,8 +113,9 @@ export const generateDailyPhrase = onCall(
     const prompt = template.replace(/\{seed\}/g, String(seed));
 
     try {
-      const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
-      const text = await generateWithFallback(genAI, prompt);
+      const {apiKey, model} = pickGemini(request.auth.token.email);
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const text = await generateWithFallback(genAI, prompt, model);
 
       console.log(`✅ generateDailyPhrase 성공 (uid: ${request.auth.uid})`);
       return {text, usage};
@@ -163,18 +173,35 @@ async function enforceRateLimit(
 }
 
 /**
+ * 계정에 맞는 Gemini API 키와 모델 선택. PAID_EMAILS 계정만 유료 키.
+ * @param email 사용자 이메일
+ * @return 사용할 API 키와 primary 모델
+ */
+function pickGemini(email?: string): {apiKey: string; model: string} {
+  const paid = !!(email && PAID_EMAILS.includes(email));
+  const model = paid ? PAID_MODEL : FREE_MODEL;
+  console.log(`🔑 ${paid ? "유료" : "무료"} 키 사용 (${model})`);
+  return {
+    apiKey: paid ? GEMINI_API_KEY.value() : GEMINI_API_KEY_FREE.value(),
+    model,
+  };
+}
+
+/**
  * Primary 모델로 호출. 503/429면 재시도. 그래도 실패하면 fallback 모델로 1회 시도.
  * @param genAI GoogleGenerativeAI 인스턴스
  * @param prompt 보낼 프롬프트
+ * @param primaryModel 먼저 시도할 모델
  * @return Gemini 응답 텍스트
  */
 async function generateWithFallback(
   genAI: GoogleGenerativeAI,
   prompt: string,
+  primaryModel: string,
 ): Promise<string> {
   try {
     return await callWithRetry(async () => {
-      const model = genAI.getGenerativeModel({model: PRIMARY_MODEL});
+      const model = genAI.getGenerativeModel({model: primaryModel});
       const result = await model.generateContent(prompt);
       return result.response.text();
     });
@@ -186,7 +213,7 @@ async function generateWithFallback(
 
     if (!isOverload) throw error;
 
-    console.log(`⚠️ ${PRIMARY_MODEL} 과부하, ${FALLBACK_MODEL}로 fallback`);
+    console.log(`⚠️ ${primaryModel} 과부하, ${FALLBACK_MODEL}로 fallback`);
     const model = genAI.getGenerativeModel({model: FALLBACK_MODEL});
     const result = await model.generateContent(prompt);
     return result.response.text();
