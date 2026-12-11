@@ -33,6 +33,8 @@ struct SignUpView: View {
 
                 signUpButton
 
+                privacyNotice
+
                 Spacer()
             }
             .padding(.horizontal, 24)
@@ -270,6 +272,19 @@ struct SignUpView: View {
         .padding(.vertical, 10)
         .background(Color.red.opacity(0.08))
         .cornerRadius(ThemeRadius.small)
+    }
+
+    // MARK: - Privacy Notice
+
+    private var privacyNotice: some View {
+        HStack(spacing: 4) {
+            Text("가입하면")
+            Link("개인정보처리방침", destination: AppLinks.privacyPolicy)
+            Text("에 동의하게 됩니다.")
+        }
+        .font(.system(size: 13))
+        .foregroundColor(.themeTextSecondary)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Sign Up Button

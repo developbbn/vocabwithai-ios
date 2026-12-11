@@ -233,20 +233,37 @@ struct SettingsView: View {
     private var Section_AppInfo: some View {
         SettingsSection(title: "앱 정보") {
             SettingsCard {
-                HStack(spacing: 14) {
-                    IconBox(icon: "info.circle.fill",
-                            foreground: .gray,
-                            background: Color.gray.opacity(0.15))
-                    Text("버전")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    Spacer()
-                    Text(appVersion)
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondary)
+                VStack(spacing: 0) {
+                    HStack(spacing: 14) {
+                        IconBox(icon: "info.circle.fill",
+                                foreground: .gray,
+                                background: Color.gray.opacity(0.15))
+                        Text("버전")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Text(appVersion)
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+
+                    Divider().padding(.leading, 68)
+
+                    // 개인정보처리방침 (사파리로 열림)
+                    Link(destination: AppLinks.privacyPolicy) {
+                        SettingsNavRowContent(
+                            icon: "hand.raised.fill",
+                            iconColor: .gray,
+                            iconBackground: Color.gray.opacity(0.15),
+                            title: "개인정보처리방침",
+                            titleColor: .primary,
+                            chevronColor: .gray
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
             }
         }
     }
@@ -380,6 +397,14 @@ struct ConfirmationBottomSheet: View {
             Spacer(minLength: 0)
         }
     }
+}
+
+// MARK: - App Links
+
+/// 앱에서 여는 외부 문서 주소
+enum AppLinks {
+    // 고정된 문자열이라 URL 생성이 실패하지 않음
+    static let privacyPolicy = URL(string: "https://developbbn.github.io/daneochip-privacy/")!
 }
 
 // MARK: - Reusable Components
