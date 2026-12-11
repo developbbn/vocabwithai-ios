@@ -6,6 +6,7 @@
 //
 //  WordDetailView 상단 단어 카드.
 //  WORD 배지 + 큰 한자 + 히라가나(블루) + 한국어 뜻.
+//  하단: 등록 날짜 + "오늘로 변경" 버튼 (onRefreshDate가 있을 때만).
 //
 
 import SwiftUI
@@ -13,6 +14,16 @@ import SwiftUI
 struct WordHeroCard: View {
 
     let word: Word
+
+    /// "오늘로 변경" 탭 시 호출. nil이면 하단 등록 날짜 영역을 숨김.
+    var onRefreshDate: (() -> Void)? = nil
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ko_KR")
+        formatter.dateFormat = "yyyy.MM.dd"
+        return formatter
+    }()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,11 +63,52 @@ struct WordHeroCard: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 24)
             .padding(.top, 12)
-            .padding(.bottom, 32)
+            .padding(.bottom, onRefreshDate == nil ? 32 : 24)
+
+            // 하단: 등록 날짜 + 오늘로 변경
+            if let onRefreshDate {
+                Rectangle()
+                    .fill(Color.themeBorder)
+                    .frame(height: 1)
+                    .padding(.horizontal, 24)
+
+                registeredDateRow(onRefreshDate: onRefreshDate)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 18)
+            }
         }
         .background(Color.themeCardBackground)
         .cornerRadius(ThemeRadius.large)
         .themeCardShadow()
+    }
+
+    // MARK: - Registered Date
+
+    private func registeredDateRow(onRefreshDate: @escaping () -> Void) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Self.dateFormatter.string(from: word.createdAt)) 등록")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.themeTextPrimary)
+                Text("바꾸면 서재 맨 위로 올라와요")
+                    .font(.system(size: 12))
+                    .foregroundColor(.themeTextSecondary)
+            }
+
+            Spacer()
+
+            Button(action: onRefreshDate) {
+                Text("오늘로 변경")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.themeBlue)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(
+                        Capsule().fill(Color.themeBlueSoft2)
+                    )
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     // MARK: - WORD Badge
@@ -89,7 +141,7 @@ struct WordHeroCard_Previews: PreviewProvider {
                 meaning: "용기",
                 pronunciation: "ゆうき",
                 memo: ""
-            ))
+            ), onRefreshDate: {})
             .padding()
 
             WordHeroCard(word: Word(

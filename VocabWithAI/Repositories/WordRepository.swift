@@ -168,6 +168,26 @@ class WordRepository: ObservableObject {
         }
     }
 
+    // MARK: - Public: 등록 날짜를 오늘로 변경
+    /// createdAt을 현재 시각으로 바꿔 서재 탭(최신순)에서 맨 위로 올린다.
+    /// 원래 등록 날짜는 덮어써져서 남지 않는다.
+    func refreshCreatedAt(for word: Word) {
+        guard let collection = wordsCollection else { return }
+
+        Task {
+            do {
+                try await collection.document(word.id).updateData([
+                    "createdAt": Timestamp(date: Date())
+                ])
+                print("📅 등록 날짜 갱신: \(word.word)")
+                ToastManager.shared.show("등록 날짜를 오늘로 바꿨어요")
+            } catch {
+                print("🔴 등록 날짜 갱신 실패: \(error.localizedDescription)")
+                ToastManager.shared.show("날짜 변경에 실패했어요")
+            }
+        }
+    }
+
     // MARK: - Public: 단어 삭제
     func deleteWord(_ word: Word) {
         guard let collection = wordsCollection else { return }

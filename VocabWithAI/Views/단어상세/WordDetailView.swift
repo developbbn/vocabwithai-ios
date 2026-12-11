@@ -33,7 +33,9 @@ struct WordDetailView: View {
                 VStack(alignment: .leading, spacing: 28) {
 
                     // 단어 카드 (상단 Hero)
-                    WordHeroCard(word: currentWord)
+                    WordHeroCard(word: currentWord, onRefreshDate: {
+                        repository.refreshCreatedAt(for: currentWord)
+                    })
                         .padding(.top, 70)
 
                     // AI 콘텐츠
