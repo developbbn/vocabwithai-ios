@@ -54,7 +54,6 @@ class SearchViewModel: ObservableObject {
 
     // MARK: - Output
     @Published private(set) var recentSearches: [RecentSearch] = []
-    @Published private(set) var trendingWords: [Word] = []
     @Published private var results: [SearchResult] = []
 
     // MARK: - Computed (필터 탭 전환 시 재검색 없이 즉시 반응)
@@ -81,7 +80,6 @@ class SearchViewModel: ObservableObject {
     // MARK: - Init
     init() {
         loadRecentSearches()
-        loadTrendingWords()
         bindSearchText()
     }
 
@@ -167,10 +165,5 @@ class SearchViewModel: ObservableObject {
         if let encoded = try? JSONEncoder().encode(searches) {
             UserDefaults.standard.set(encoded, forKey: recentSearchesKey)
         }
-    }
-
-    // MARK: - 오늘의 인기 단어 (WordRepository에서 랜덤 3개)
-    private func loadTrendingWords() {
-        trendingWords = Array(WordRepository.shared.words.shuffled().prefix(3))
     }
 }

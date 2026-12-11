@@ -81,7 +81,6 @@ struct SearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 recentSearchesSection
-                trendingSection
                 Spacer(minLength: 100)
             }
             .padding(.horizontal, 16)
@@ -142,32 +141,6 @@ struct SearchView: View {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    // MARK: - 오늘의 인기 단어
-    private var trendingSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("오늘의 인기 단어")
-                .font(.system(size: 17, weight: .semibold))
-
-            if viewModel.trendingWords.isEmpty {
-                Text("등록된 단어가 없어요")
-                    .font(.system(size: 14))
-                    .foregroundColor(.gray)
-                    .padding(.vertical, 8)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(viewModel.trendingWords.enumerated()), id: \.element.id) { index, word in
-                        TrendingWordRow(rank: index + 1, word: word)
-                        if index < viewModel.trendingWords.count - 1 {
-                            Divider().padding(.leading, 48)
-                        }
-                    }
-                }
-                .background(Color.white)
-                .cornerRadius(14)
             }
         }
     }
@@ -235,45 +208,6 @@ struct SearchView: View {
             }
             Spacer()
         }
-    }
-}
-
-// MARK: - 인기 단어 행
-struct TrendingWordRow: View {
-    let rank: Int
-    let word: Word
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Text("\(rank)")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundColor(rank == 1 ? .blue : .gray.opacity(0.5))
-                .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(word.word)
-                        .font(.system(size: 16, weight: .semibold))
-                    if !word.pronunciation.isEmpty {
-                        Text(word.pronunciation)
-                            .font(.system(size: 13))
-                            .foregroundColor(.gray)
-                    }
-                }
-                Text(word.meaning)
-                    .font(.system(size: 13))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            Image(systemName: rank == 1 ? "arrow.up.right" : "chevron.right")
-                .font(.system(size: 13))
-                .foregroundColor(rank == 1 ? .blue : .gray.opacity(0.4))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
     }
 }
 
