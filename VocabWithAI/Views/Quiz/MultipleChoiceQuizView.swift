@@ -62,6 +62,8 @@ struct MultipleChoiceQuizView: View {
             }
         }
         .navigationBarHidden(true)
+        // 종료 확인 시트가 떠 있는 동안 탭바를 숨겨 시트 버튼이 가려지지 않게 함
+        .toolbar(showExitConfirm ? .hidden : .visible, for: .tabBar)
         .overlay {
             if showExitConfirm {
                 // 배경 딤
@@ -181,31 +183,19 @@ struct MultipleChoiceQuizView: View {
                 .padding(.bottom, 28)
 
             // 버튼
-            VStack(spacing: 12) {
-                Button(action: {
-                    showExitConfirm = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                        viewModel.finishEarly()
-                    }
-                }) {
-                    Text("지금까지 결과 보기")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Color.blue)
-                        .cornerRadius(14)
+            Button(action: {
+                showExitConfirm = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    viewModel.finishEarly()
                 }
-
-                Button(action: { showExitConfirm = false }) {
-                    Text("계속 풀기")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundColor(.blue)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Color.blue.opacity(0.08))
-                        .cornerRadius(14)
-                }
+            }) {
+                Text("네")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .background(Color.blue)
+                    .cornerRadius(14)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
