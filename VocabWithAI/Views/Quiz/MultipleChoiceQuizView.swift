@@ -16,8 +16,8 @@ struct MultipleChoiceQuizView: View {
     @State private var showExitConfirm = false
     @State private var showWordDetail = false   // i 아이콘 → 풀팝업 제어
 
-    init(mode: MultipleChoiceMode) {
-        _viewModel = StateObject(wrappedValue: MultipleChoiceQuizViewModel(mode: mode))
+    init(mode: MultipleChoiceMode, dateFilter: QuizDateFilter = .all) {
+        _viewModel = StateObject(wrappedValue: MultipleChoiceQuizViewModel(mode: mode, dateFilter: dateFilter))
     }
 
     var body: some View {
@@ -333,7 +333,9 @@ struct MultipleChoiceQuizView: View {
                 Text("퀴즈를 풀 수 있는 단어가 없어요")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(.gray)
-                Text("단어를 등록하면 AI가 퀴즈를\n자동으로 준비해드려요!")
+                Text(viewModel.dateFilter == .all
+                     ? "단어를 등록하면 AI가 퀴즈를\n자동으로 준비해드려요!"
+                     : "선택한 기간에 등록한 단어가 없어요.\n다른 기간을 선택해보세요.")
                     .font(.system(size: 15))
                     .foregroundColor(.gray.opacity(0.7))
                     .multilineTextAlignment(.center)

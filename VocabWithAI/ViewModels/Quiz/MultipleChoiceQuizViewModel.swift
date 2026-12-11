@@ -15,6 +15,38 @@ enum MultipleChoiceMode {
     case pronunciation  // 히라가나 보고 한자 선택
 }
 
+// MARK: - 등록 날짜 필터
+/// 퀴즈에 포함할 단어를 등록 날짜(createdAt)로 거른다.
+enum QuizDateFilter: Equatable {
+    case all                                // 전체
+    case today                              // 오늘
+    case last7Days                          // 최근 7일 (오늘 포함)
+    case custom(start: Date, end: Date)     // 직접 선택 (시작일/종료일 하루 전체 포함)
+
+    /// 해당 날짜가 필터 범위에 들어가는지.
+    func contains(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .all:
+            return true
+        case .today:
+            return calendar.isDate(date, inSameDayAs: now)
+        case .last7Days:
+            let todayStart = calendar.startOfDay(for: now)
+            guard let start = calendar.date(byAdding: .day, value: -6, to: todayStart) else { return true }
+            return date >= start
+        case .custom(let start, let end):
+            let from = calendar.startOfDay(for: start)
+            guard let to = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end)) else { return true }
+            return date >= from && date < to
+        }
+    }
+
+    /// 퀴즈 대상 단어(quizData 있음) 중 필터에 걸리는 단어.
+    func quizWords(from words: [Word]) -> [Word] {
+        words.filter { $0.quizData != nil && contains($0.createdAt) }
+    }
+}
+
 // MARK: - 퀴즈 문제
 struct QuizQuestion {
     let word: Word          // 원본 단어
@@ -41,10 +73,12 @@ class MultipleChoiceQuizViewModel: ObservableObject {
 
     // MARK: - Properties
     let mode: MultipleChoiceMode
+    let dateFilter: QuizDateFilter
 
     // MARK: - Init
-    init(mode: MultipleChoiceMode) {
+    init(mode: MultipleChoiceMode, dateFilter: QuizDateFilter = .all) {
         self.mode = mode
+        self.dateFilter = dateFilter
         buildQuestions()
     }
 
@@ -177,8 +211,8 @@ class MultipleChoiceQuizViewModel: ObservableObject {
     private func buildQuestions() {
         let words = WordRepository.shared.words
 
-        // quizData가 있는 단어만 필터
-        let validWords = words.filter { $0.quizData != nil }.shuffled()
+        // quizData가 있고 등록 날짜 필터에 맞는 단어만
+        let validWords = dateFilter.quizWords(from: words).shuffled()
 
         questions = validWords.compactMap { word -> QuizQuestion? in
             guard let quizData = word.quizData else { return nil }
