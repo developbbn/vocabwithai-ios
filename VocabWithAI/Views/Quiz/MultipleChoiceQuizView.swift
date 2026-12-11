@@ -15,6 +15,7 @@ struct MultipleChoiceQuizView: View {
     @StateObject private var viewModel: MultipleChoiceQuizViewModel
     @State private var showExitConfirm = false
     @State private var showWordDetail = false   // i 아이콘 → 풀팝업 제어
+    @State private var showWrongQuestions = false   // 결과 화면 → 틀린 문제 목록 시트
 
     init(mode: MultipleChoiceMode, dateFilter: QuizDateFilter = .all) {
         _viewModel = StateObject(wrappedValue: MultipleChoiceQuizViewModel(mode: mode, dateFilter: dateFilter))
@@ -81,6 +82,49 @@ struct MultipleChoiceQuizView: View {
         // 단어 상세 풀팝업 (X 누르면 닫힘, 퀴즈는 그대로 진행)
         .fullScreenCover(isPresented: $showWordDetail) {
             wordDetailPopup
+        }
+        // 틀린 문제 목록 시트
+        .sheet(isPresented: $showWrongQuestions) {
+            wrongQuestionsSheet
+        }
+    }
+
+    // MARK: - 틀린 문제 목록 시트
+    private var wrongQuestionsSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 10) {
+                    ForEach(viewModel.wrongQuestions, id: \.word.id) { question in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(question.word.word)
+                                    .font(.system(size: 20, weight: .bold))
+                                    .foregroundColor(.primary)
+                                if !question.word.pronunciation.isEmpty {
+                                    Text(question.word.pronunciation)
+                                        .font(.system(size: 14))
+                                        .foregroundColor(.gray)
+                                }
+                            }
+                            Text(question.word.meaning)
+                                .font(.system(size: 15))
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color(.secondarySystemBackground))
+                        .cornerRadius(14)
+                    }
+                }
+                .padding(16)
+            }
+            .navigationTitle("틀린 문제")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("닫기") { showWrongQuestions = false }
+                }
+            }
         }
     }
 
@@ -398,7 +442,7 @@ struct MultipleChoiceQuizView: View {
             // 버튼
             VStack(spacing: 16) {
                 if !viewModel.wrongQuestions.isEmpty {
-                    Button(action: { /* TODO: 틀린 문제 복습 */ }) {
+                    Button(action: { showWrongQuestions = true }) {
                         HStack(spacing: 8) {
                             Text("틀린 문제 \(viewModel.wrongQuestions.count)개 확인하기")
                                 .font(.system(size: 17, weight: .semibold))
