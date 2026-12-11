@@ -22,8 +22,9 @@ const db = getFirestore();
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const GEMINI_API_KEY_FREE = defineSecret("GEMINI_API_KEY_FREE");
 
-// 유료 키로 호출할 계정. 여기 없는 계정은 전부 무료 키를 쓴다.
-const PAID_EMAILS = ["test00@gmail.com"];
+// 유료 계정(내 계정 / 심사용 데모 계정). 유료 키 + AI 호출 무제한.
+// 여기 없는 계정은 전부 무료 계정: 무료 키 + 평생 FREE_LIFETIME_LIMIT회.
+const PAID_EMAILS = ["test00@gmail.com", "appletest@gmail.com"];
 
 // 유료 키(기존 프로젝트)와 무료 키(새 프로젝트)는 쓸 수 있는 모델이 다르다.
 // gemini-2.5-flash는 새 프로젝트에서 404, gemini-2.0-flash는 종료됨.
@@ -31,15 +32,15 @@ const PAID_MODEL = "gemini-2.5-flash";
 const FREE_MODEL = "gemini-3.5-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
-// 계정별 일일 AI 호출 한도 & 면제 계정(내 계정 / 데모 계정)
-const DAILY_LIMIT = 30;
-const EXEMPT_EMAILS = ["test00@gmail.com", "appletest@gmail.com"];
+// 무료 계정의 평생 AI 호출 한도
+const FREE_LIFETIME_LIMIT = 10;
 
 // 앱에 돌려줄 사용량 정보
 interface UsageInfo {
-  used: number; // 오늘 사용한 횟수
-  limit: number; // 일일 한도
-  unlimited: boolean; // 면제 계정 여부
+  used: number; // 사용한 횟수 (period 기준)
+  limit: number; // 한도 (유료 계정은 0 = 의미 없음)
+  unlimited: boolean; // 유료 계정 여부 (무제한)
+  period: "daily" | "lifetime"; // 한도 기준: 하루 / 평생
 }
 
 // ============================================================
@@ -132,44 +133,54 @@ export const generateDailyPhrase = onCall(
 // ============================================================
 
 /**
- * 계정별 일일 AI 호출 한도 체크 + 증가. 면제 계정은 통과.
- * KST 자정 기준으로 카운트가 리셋된다.
+ * 계정별 AI 호출 횟수 체크 + 증가.
+ * - 무료 계정: 평생 FREE_LIFETIME_LIMIT회까지 (usage/{uid}_lifetime)
+ * - 유료 계정: 무제한. 하루 단위로 세기만 한다 (usage/{uid}_{YYYY-MM-DD})
  * @param uid 사용자 uid
- * @param email 사용자 이메일 (면제 판별용)
+ * @param email 사용자 이메일 (유료 판별용)
  */
 async function enforceRateLimit(
   uid: string,
   email?: string,
 ): Promise<UsageInfo> {
-  const unlimited = !!(email && EXEMPT_EMAILS.includes(email));
+  const paid = !!(email && PAID_EMAILS.includes(email));
+  const period: UsageInfo["period"] = paid ? "daily" : "lifetime";
+  const limit = paid ? 0 : FREE_LIFETIME_LIMIT;
 
-  // KST(UTC+9) 기준 오늘 날짜로 키 생성 → 자정에 자동 리셋
+  // KST(UTC+9) 기준 오늘 날짜 (유료 계정 일별 집계용)
   const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const today = kst.toISOString().slice(0, 10); // "YYYY-MM-DD"
-  const ref = db.collection("usage").doc(`${uid}_${today}`);
+  const docId = paid ? `${uid}_${today}` : `${uid}_lifetime`;
+  const ref = db.collection("usage").doc(docId);
 
   let newCount = 0;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const count = snap.exists ? ((snap.data()?.count as number) ?? 0) : 0;
 
-    // 면제 계정이 아닌데 한도 초과면 차단 (면제 계정은 세기만 하고 통과)
-    if (!unlimited && count >= DAILY_LIMIT) {
-      console.log(`🚫 한도 초과: ${count}/${DAILY_LIMIT} (uid: ${uid})`);
+    // 무료 계정이 한도를 다 썼으면 차단
+    if (!paid && count >= limit) {
+      console.log(`🚫 무료 한도 초과: ${count}/${limit} (uid: ${uid})`);
       throw new HttpsError(
         "resource-exhausted",
-        `오늘 AI 사용 한도(${DAILY_LIMIT}회)를 모두 사용했어요. ` +
-          "내일 다시 이용해주세요.",
+        `무료 AI 사용 횟수(${limit}회)를 모두 사용했어요. ` +
+          "단어장 기능은 계속 이용할 수 있어요.",
       );
     }
 
     newCount = count + 1;
-    tx.set(ref, {count: newCount, date: today, uid}, {merge: true});
+    const fields = paid ?
+      {count: newCount, date: today, uid} :
+      {count: newCount, uid, lastUsedDate: today};
+    tx.set(ref, fields, {merge: true});
   });
 
-  const mark = unlimited ? " ♾️(무제한)" : "";
-  console.log(`📊 AI 호출 ${newCount}/${DAILY_LIMIT}회 (uid: ${uid})${mark}`);
-  return {used: newCount, limit: DAILY_LIMIT, unlimited};
+  if (paid) {
+    console.log(`📊 AI 호출 오늘 ${newCount}회 (uid: ${uid}) ♾️(유료)`);
+  } else {
+    console.log(`📊 AI 호출 ${newCount}/${limit}회 (uid: ${uid}) (무료)`);
+  }
+  return {used: newCount, limit, unlimited: paid, period};
 }
 
 /**

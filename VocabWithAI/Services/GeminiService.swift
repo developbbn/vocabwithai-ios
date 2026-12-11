@@ -219,8 +219,7 @@ class GeminiService {
 
     /// 서버가 돌려준 usage로 사용량 토스트를 표시.
     /// - 무료 계정(period == "lifetime"): "무료 AI N/10회 사용"
-    /// - 유료 계정(period == "daily"): "오늘 N/30회 사용"
-    /// - 면제 계정(unlimited): "오늘 N회 사용 (무제한)"
+    /// - 유료 계정(unlimited): "오늘 N회 사용 (무제한)"
     private func showUsageToast(from dict: [String: Any]) {
         guard let usage = dict["usage"] as? [String: Any] else { return }
         let used = usage["used"] as? Int ?? 0
