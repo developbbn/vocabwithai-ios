@@ -65,11 +65,10 @@ struct FlashcardView: View {
 
             Spacer()
 
-            Button(action: {}) {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 20))
-                    .foregroundColor(.gray)
-            }
+            // 제목 가운데 정렬용 빈 자리 (뒤로가기 버튼과 같은 폭)
+            Image(systemName: "chevron.left")
+                .font(.system(size: 20, weight: .semibold))
+                .hidden()
         }
     }
 
