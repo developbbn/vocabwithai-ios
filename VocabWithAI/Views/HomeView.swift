@@ -177,12 +177,6 @@ struct HeaderView: View {
                         .foregroundColor(.red.opacity(0.6))
                 }
                 #endif
-
-                Button(action: {}) {
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 22))
-                        .foregroundColor(.black)
-                }
             }
             .padding(.top, 8)
         }
