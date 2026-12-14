@@ -61,7 +61,6 @@ struct SettingsView: View {
     @State private var activeConfirmation: ActiveConfirmation?
     @State private var showPasswordSheet = false
     @State private var showProfileEdit = false
-    @State private var notificationEnabled = false   // 항상 false (준비 중)
     @State private var infoMessage: String?
     @State private var errorMessage: String?
 
@@ -82,7 +81,6 @@ struct SettingsView: View {
                         profileCard
                             .padding(.horizontal, 20)
 
-                        Section_Notification
                         Section_Account
                         Section_AppInfo
                         Section_Danger
@@ -189,28 +187,6 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
-
-    private var Section_Notification: some View {
-        SettingsSection(title: "알림") {
-            SettingsCard {
-                HStack(spacing: 14) {
-                    IconBox(icon: "bell.fill",
-                            foreground: .blue,
-                            background: Color.blue.opacity(0.1))
-                    Text("학습 알림")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.primary)
-                    Spacer()
-                    PreparingBadge()
-                    Toggle("", isOn: $notificationEnabled)
-                        .labelsHidden()
-                        .disabled(true)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
-        }
-    }
 
     private var Section_Account: some View {
         SettingsSection(title: "계정") {

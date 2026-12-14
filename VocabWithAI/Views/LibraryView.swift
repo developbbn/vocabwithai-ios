@@ -75,12 +75,6 @@ struct LibraryView: View {
                 .foregroundColor(.black)
             
             Spacer()
-            
-            Button(action: {}) {
-                Image(systemName: "bell.fill")
-                    .font(.system(size: 22))
-                    .foregroundColor(.black)
-            }
         }
     }
     
