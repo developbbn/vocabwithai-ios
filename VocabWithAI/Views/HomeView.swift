@@ -72,7 +72,7 @@ struct HomeView: View {
                         break
                     }
                 }
-                .presentationDetents([.height(520)])
+                .presentationDetents([.height(410)])
                 .presentationDragIndicator(.hidden)
             }
         }

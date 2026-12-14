@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: - 퀴즈 종류
 enum QuizType {
     case multipleChoice  // 객관식
-    case subjective      // 주관식
+    case subjective      // 주관식 (미구현 — 선택 시트에서 숨김)
     case flashcard       // 플래시카드
 }
 
@@ -51,17 +51,6 @@ struct QuizSelectionSheet: View {
                 ) {
                     isPresented = false
                     onSelect(.multipleChoice)
-                }
-
-                QuizOptionRow(
-                    iconName: "pencil.and.list.clipboard",
-                    iconColor: Color(red: 0.95, green: 0.55, blue: 0.2),
-                    iconBg: Color(red: 0.99, green: 0.92, blue: 0.85),
-                    title: "주관식 퀴즈",
-                    description: "직접 단어를 입력하며 정확도를\n높여요"
-                ) {
-                    isPresented = false
-                    onSelect(.subjective)
                 }
 
                 QuizOptionRow(
