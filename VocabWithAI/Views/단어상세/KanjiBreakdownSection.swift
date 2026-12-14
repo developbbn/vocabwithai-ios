@@ -5,7 +5,7 @@
 //
 //  Created on 2026-04-20
 //
-//  Section 01 — 한자 나노 분해.
+//  Section 01 — 한자 분해.
 //  Kanji 탭 셀렉터 + 선택된 한자의 상세 카드 (뼈대/모양 분해/FACT/MSG).
 //
 
@@ -25,7 +25,7 @@ struct KanjiBreakdownSection: View {
             SectionHeader(
                 number: "01",
                 emoji: "🦴",
-                title: "한자 나노 분해",
+                title: "한자 분해",
                 subtitle: "한 글자씩 뼈대부터 스토리까지"
             )
 
@@ -309,17 +309,9 @@ struct KanjiBreakdownSection: View {
 
     private func msgBox(text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text("MSG")
-                    .font(.system(size: 11, weight: .bold))
-                    .tracking(0.8)
-                    .foregroundColor(.themeBlue)
-                Text("·")
-                    .foregroundColor(.white.opacity(0.5))
-                Text("뇌피셜 스토리")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.7))
-            }
+            Text("정리")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.themeBlue)
 
             Text(text)
                 .font(.system(size: 14))

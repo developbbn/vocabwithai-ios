@@ -19,7 +19,7 @@ struct SectionHeader: View {
     /// 섹션을 대표하는 이모지. 예: "🦴", "🍠", "🎯"
     let emoji: String
 
-    /// 섹션 타이틀. 예: "한자 나노 분해"
+    /// 섹션 타이틀. 예: "한자 분해"
     let title: String
 
     /// 섹션 서브타이틀 (캡션). 예: "한 글자씩 뼈대부터 스토리까지"
@@ -66,7 +66,7 @@ struct SectionHeader_Previews: PreviewProvider {
     static var previews: some View {
         VStack(alignment: .leading, spacing: 32) {
             SectionHeader(number: "01", emoji: "🦴",
-                          title: "한자 나노 분해",
+                          title: "한자 분해",
                           subtitle: "한 글자씩 뼈대부터 스토리까지")
             SectionHeader(number: "02", emoji: "🍠",
                           title: "관련 단어",
